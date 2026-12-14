@@ -34,14 +34,14 @@ enum EscapeBridge {
         return log
     }
 
-    private static func describe(_ dictionary: NSDictionary?) -> String {
+    private static func describe(_ dictionary: [AnyHashable: Any]?) -> String {
         guard let dictionary else { return "(no result)" }
         let fields = ["ok", "stage", "error", "detail", "tokenClass", "handle",
                       "gainedAccess", "resolvedPath", "resolved", "writable"]
 
         var parts: [String] = []
         for key in fields {
-            guard let value = dictionary.object(forKey: key) else { continue }
+            guard let value = dictionary[key] else { continue }
             parts.append("\(key)=\(value)")
         }
         return parts.isEmpty ? "(empty dictionary)" : parts.joined(separator: " ")
