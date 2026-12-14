@@ -1,0 +1,57 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-ipa.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project CanvasApp/CanvasFix.xcodeproj \
+            -scheme CanvasFix \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr CanvasFix-unsigned.ipa Payload
+          shasum -a 256 CanvasFix-unsigned.ipa | tee CanvasFix-unsigned.ipa.sha256
+          ls -lh CanvasFix-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CanvasFix-unsigned-IPA
+          path: |
+            CanvasFix-unsigned.ipa
+            CanvasFix-unsigned.ipa.sha256
+          if-no-files-found: error
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ipa-$(date -u +%Y%m%d)-${{ github.run_number }}"
+          gh release create "$TAG" CanvasFix-unsigned.ipa CanvasFix-unsigned.ipa.sha256 \
+            --title "CanvasFix unsigned IPA $TAG" \
+            --notes "Unsigned build of doctorb84/CanvasFix main for sideloading (sign it yourself with SideStore/AltStore)."
