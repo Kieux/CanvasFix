@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +45,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CanvasFix-unsigned-IPA
+          name: CanvasFix-unsigned-IPA-${{ matrix.os }}
           path: |
             CanvasFix-unsigned.ipa
             CanvasFix-unsigned.ipa.sha256
@@ -51,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="ipa-$(date -u +%Y%m%d)-${{ github.run_number }}"
+          TAG="ipa-$(date -u +%Y%m%d)-${{ github.run_number }}-${{ matrix.os }}"
           gh release create "$TAG" CanvasFix-unsigned.ipa CanvasFix-unsigned.ipa.sha256 \
             --title "CanvasFix unsigned IPA $TAG" \
             --notes "Unsigned build of doctorb84/CanvasFix main for sideloading (sign it yourself with SideStore/AltStore)."
